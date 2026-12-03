@@ -1,0 +1,11 @@
+# Cómo trabajar en este repo
+
+- Sitio estático (sin build). Archivos servidos: `index.html`, `app.js`, `sw.js`, `site.webmanifest`, íconos, `img/`, `vendor/`.
+- Publicar un cambio: commit + push a `main`, y después crear el deploy de producción en Vercel desde GitHub:
+  team `team_x5HS1QKr6tKTpZl0RIPU1yyc`, proyecto `prj_C4RMsJQZ67lHuQWdMHEm02AMjtA7` (`nohayproblema`),
+  `gitSource: {type: github, org: Mazanti590, repo: nohayproblema, ref: main}`, `target: production`.
+  El proyecto NO está enlazado a Git, así que el push solo no publica: hay que crear el deploy.
+- Verificar en https://nohayproblema.vercel.app después de cada deploy.
+- Supabase (proyecto `yujckgbnjfdcrrfzfbip`): no hay conector; los cambios de SQL los corre el dueño en el SQL Editor.
+  Esquema en `supabase/`. La Edge Function `notify` y las claves privadas de push NO van al repo (es público).
+- Hablar con el usuario en español rioplatense, pasos simples y concretos.
