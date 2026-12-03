@@ -339,7 +339,7 @@ async function pkLoadLobby(){
   if(!sb||!canPost())return;
   const [a,b]=await Promise.all([sb.from('poker_tables').select('id,name,street,hand_no,created_by,updated_at').order('updated_at',{ascending:false}).limit(30),
     sb.from('poker_seats').select('table_id,seat,user_id,bot_name')]);
-  if(a.error||b.error)return;
+  if(a.error||b.error){const L=$('pkList');if(L)L.innerHTML=`<p class="err">No se pudieron cargar las mesas: ${esc((a.error||b.error).message)}</p>`;return}
   PK.tables=a.data;PK.lseats=b.data;pkLobby();
 }
 function pkLobby(){
@@ -359,6 +359,7 @@ async function pkLoad(){
   const [a,b,c]=await Promise.all([sb.from('poker_tables').select('*').eq('id',id).maybeSingle(),
     sb.from('poker_seats').select('*').eq('table_id',id),sb.from('poker_hole').select('seat,cards').eq('table_id',id).eq('user_id',me).maybeSingle()]);
   if(PK.cur!==id)return;
+  if(a.error||b.error){$('pkFelt').innerHTML=`<p class="pk-wait">No se pudo cargar la mesa: ${esc((a.error||b.error).message)}</p>`;return}
   if(!a.data){pkClose();PK.msg='';return}
   const sig=JSON.stringify([a.data,b.data,c.data,PK.msg]);if(sig===PK.sig)return;PK.sig=sig;
   const newHand=PK.t&&PK.t.hand_no!==a.data.hand_no;

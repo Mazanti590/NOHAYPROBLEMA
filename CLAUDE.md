@@ -7,5 +7,8 @@
   El proyecto NO está enlazado a Git, así que el push solo no publica: hay que crear el deploy.
 - Verificar en https://nohayproblema.vercel.app después de cada deploy.
 - Supabase (proyecto `yujckgbnjfdcrrfzfbip`): no hay conector; los cambios de SQL los corre el dueño en el SQL Editor.
-  Esquema en `supabase/`. La Edge Function `notify` y las claves privadas de push NO van al repo (es público).
+  Esquema en `supabase/`. Las claves privadas de push NO van al repo (es público).
+- Notificaciones: triggers en Supabase → `push_send` → pg_net POST a `/api/notify` (Vercel). La clave VAPID privada vive en
+  `push_config.vapid_private` (Supabase) y viaja en cada pedido; `api/notify.js` solo acepta si corresponde a la pública.
+- Tablas nuevas en este proyecto de Supabase NO reciben permisos solas: siempre incluir `grant select ... to anon, authenticated`.
 - Hablar con el usuario en español rioplatense, pasos simples y concretos.
