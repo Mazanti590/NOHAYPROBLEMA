@@ -1,0 +1,4 @@
+# claves privadas de las notificaciones: nunca al repo (es público)
+secrets/
+*.secret.*
+notify.ts
