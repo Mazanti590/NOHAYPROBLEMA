@@ -131,7 +131,7 @@ function render(){
   const ms=members();
   $('comCount').textContent=ms.length+(ms.length===1?' perfil':' perfiles');
   $('people').innerHTML=ms.length?ms.map(u=>`<button class="pc" data-prof="${esc(u)}">${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${(S.posts[u]||[]).length} publicaciones</small></span></button>`).join(''):'<div class="empty"><b>Sin perfiles todavía</b>Cuando el admin apruebe registros, aparecen acá.</div>';
-  renderPA();pkLobby();route();refresh();pushUI();
+  renderPA();pkLobby();route();refresh();pushUI();NHP.emit('render');
 }
 const media=(p,ctl)=>p.kind==='video'?`<video src="${esc(safeUrl(p.url))}" ${ctl?'controls playsinline':'muted preload="metadata"'}></video>`:`<img src="${esc(safeUrl(p.url))}" alt="" loading="lazy">`;
 const tile=p=>`<button class="tile" data-post="${esc(p.key)}" aria-label="Publicación de ${esc(nameOf(p.u))}">${media(p)}${p.kind==='video'?'<span class="vid">▶ Video</span>':''}<span class="ov"><span>${esc(nameOf(p.u))}</span><span>♥ ${likeCount(p.key)}</span></span></button>`;
@@ -170,7 +170,7 @@ function profView(u){
   const ps=allPosts().filter(x=>x.u===u);
   return`<div class="prof">${avatar(u,'l')}<div><h3>${esc(p.name)}</h3><div class="stats"><span>${ps.length} publicaciones</span><span>♥ ${ps.reduce((a,x)=>a+likeCount(x.key),0)}</span></div>
   ${p.bio?`<p>${esc(p.bio)}</p>`:'<p class="muted">Sin descripción.</p>'}
-  ${u===me?'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="edit">Editar perfil</button><button class="btn o sm" data-act="up">＋ Publicar</button></div>':''}</div></div>
+  ${u===me?'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="edit">Editar perfil</button><button class="btn o sm" data-act="up">＋ Publicar</button></div>':`<div style="margin-top:12px"><button class="btn sm" data-dm="${esc(u)}">✉️ Mandar mensaje</button></div>`}</div></div>
   <div class="h4">PUBLICACIONES</div>${ps.length?`<div class="mg">${ps.map(tile).join('')}</div>`:'<p class="muted">Todavía no publicó nada.</p>'}
   <div class="h4">MURO</div>${commentBlock('profile:'+u)}`;
 }
@@ -184,12 +184,17 @@ async function adminView(B){
   const row=(u,acts)=>`<tr><td>${avatar(u,'s')}</td><td><b>${esc(S.prof[u].name)}</b><br><span class="muted">${esc(mails[u]||'')}</span></td><td><div class="acts">${acts}</div></td></tr>`;
   B.innerHTML=`<div class="adm"><h3 style="font:900 32px/1 Cinzel,serif;color:#f7d774;margin:0 0 6px">👑 Panel de admin</h3>
   <p class="muted">Solo vos ves este panel. Para el resto sos un usuario más. Aprobás quién entra, sacás gente y podés borrar cualquier publicación o comentario desde la publicación misma.</p>
+  <div class="h4">FECHA DE LA GALA PA 2026</div>
+  <form id="galaF" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><div class="fld" style="margin:0"><span>Día y hora (hora de Argentina)</span><input type="datetime-local" id="galaIn" value="${esc(NHP.galaLocal())}" required></div><button class="btn sm">Guardar fecha</button><span class="muted" id="galaMsg"></span></form>
   <div class="h4">SOLICITUDES PENDIENTES <span class="badge">${pend.length}</span></div>
   ${pend.length?`<table>${pend.map(u=>row(u,`<button class="btn sm" data-ap="${esc(u)}">Aprobar</button><button class="btn r sm" data-rj="${esc(u)}">Rechazar</button>`)).join('')}</table>`:'<p class="muted">No hay solicitudes.</p>'}
   <div class="h4">MIEMBROS <span class="badge">${members().filter(u=>u!==me).length}</span></div>
   ${members().filter(u=>u!==me).length?`<table>${members().filter(u=>u!==me).map(u=>row(u,`<button class="btn o sm" data-prof="${esc(u)}">Ver</button><button class="btn r sm" data-rj="${esc(u)}">Quitar acceso</button>`)).join('')}</table>`:'<p class="muted">Nadie aprobado todavía.</p>'}
   ${rej.length?`<div class="h4">RECHAZADOS</div><table>${rej.map(u=>row(u,`<button class="btn o sm" data-ap="${esc(u)}">Restaurar</button>`)).join('')}</table>`:''}
   <div class="err" id="aErr"></div></div>`;
+  $('galaF').onsubmit=async e=>{e.preventDefault();const v=$('galaIn').value;if(!v)return;
+    const r=await sb.rpc('admin_set_setting',{p_key:'gala_at',p_value:v+':00-03:00'});
+    $('galaMsg').textContent=r.error?'No se pudo guardar: '+r.error.message:'✓ Guardada. Todos ven el contador nuevo.';if(!r.error)NHP.emit('settings')};
 }
 let pendingFile=null;
 function uploadView(file){
@@ -367,9 +372,9 @@ async function pkLoad(){
   if(newHand)PK.raiseTo=0;
   pkRender();
 }
-function pkOpen(id){PK.sig='';PK.cur=id;PK.t=null;PK.seats=[];PK.hole=null;PK.msg='';PK.raiseTo=0;$('pk').hidden=false;document.body.style.overflow='hidden';
+function pkOpen(id){NHP.emit('pk:open',id);PK.sig='';PK.cur=id;PK.t=null;PK.seats=[];PK.hole=null;PK.msg='';PK.raiseTo=0;$('pk').hidden=false;document.body.style.overflow='hidden';
   $('pkFelt').innerHTML='<p class="pk-wait">Cargando mesa…</p>';$('pkBar').innerHTML='';pkLoad()}
-function pkClose(){PK.cur=null;PK.t=null;$('pk').hidden=true;document.body.style.overflow='';pkLoadLobby()}
+function pkClose(){NHP.emit('pk:close');PK.cur=null;PK.t=null;$('pk').hidden=true;document.body.style.overflow='';pkLoadLobby()}
 const betting=()=>PK.t&&['preflop','flop','turn','river'].includes(PK.t.street);
 function pkRender(){
   const t=PK.t;if(!t)return;
@@ -394,7 +399,7 @@ function pkRender(){
     const turn=betting()&&t.to_act===s, w=won[s];
     const timer=turn?(st.bot_name?'<span class="pkthink">pensando…</span>':`<span class="pktime"><i style="animation-duration:${Math.max(1,35-elapsed)}s"></i></span>`):'';
     h+=`<div class="pks ${turn?'turn':''} ${st.status==='folded'?'fold':''} ${w?'win':''} ${st.user_id===me?'me':''}" style="left:${x}%;top:${y}%">
-      <div class="pkcards">${cards}</div>
+      ${st.user_id?`<div class="pkcam" data-cam="${esc(st.user_id)}"></div>`:''}<div class="pkcards">${cards}</div>
       <div class="pkp">${st.bot_name?'<span class="av s bot">🤖</span>':avatar(st.user_id,'s')}<div><b>${esc(pkSeatName(st))}</b><span>${st.stack.toLocaleString('es-AR')}</span></div>${t.dealer===s&&t.street!=='idle'?'<em class="pkd">D</em>':''}</div>
       <div class="pkla">${w?`🏆 +${w.amount}${w.hand?' · '+esc(w.hand):''}`:shown[s]?esc(shown[s].hand):esc(st.last_action||(st.stack===0&&!inHand?'Sin fichas':''))}</div>${timer}
       ${st.bot_name&&(!inHand||t.street==='showdown')?`<button class="pkx" data-pkrmbot="${s}" aria-label="Sacar bot">✕</button>`:''}</div>`;
@@ -428,6 +433,7 @@ function pkRender(){
   const R=$('pkR');if(R)R.oninput=()=>{PK.raiseTo=+R.value;const mx=+R.max;$('pkRB').textContent=`${t.current_bet?'Subir a':'Apostar'} ${PK.raiseTo>=mx?'(all-in) ':''}${PK.raiseTo}`};
   $('pkLeave').hidden=!mine;
   $('pkLog').innerHTML=(t.log||[]).slice(-12).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
+  NHP.emit('pk:render');
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-pkopen],[data-pkdel],[data-pksit],[data-pkbot],[data-pkrmbot],[data-pkact],[data-pkto]');if(!b||PK.busy)return;
@@ -518,10 +524,22 @@ $('nudgeGo').onclick=()=>{hideNudge();pushOn()};
 $('nudgeNo').onclick=hideNudge;
 swInit();
 
+/* ---------- puente para los otros módulos (chat.js, juegos.js) ---------- */
+const NHP=window.NHP={
+  S,esc,avatar,nameOf,ago,safeUrl,writeErr,open:o=>open(o),$,
+  get sb(){return sb},get me(){return me},get owner(){return owner},get ready(){return ready},
+  canPost:()=>canPost(),isMember:()=>canPost(),members:()=>members(),
+  pubUrl:p=>pubUrl(p),putFile:(f,pre)=>putFile(f,pre),
+  pk:()=>PK,
+  _h:{},on(ev,f){(this._h[ev]=this._h[ev]||[]).push(f)},emit(ev,...a){for(const f of this._h[ev]||[])try{f(...a)}catch(e){console.warn(ev,e)}},
+  gala:null,
+  galaLocal(){const d=this.gala?new Date(this.gala):new Date('2027-01-02T00:00:00-03:00');const z=new Date(d.getTime()-3*3600e3);return z.toISOString().slice(0,16)}
+};
 /* ---------- boot ---------- */
 (async()=>{
   if(!window.supabase||!/^https:\/\//.test(CFG.url||'')||!CFG.anonKey||/PEGA_ACA/.test(CFG.anonKey)){gate('config');return}
   sb=window.supabase.createClient(CFG.url,CFG.anonKey);
+  NHP.emit('sb');
   let channel=null;
   const start=async session=>{
     if(!session){me=null;ready=false;if(channel){sb.removeChannel(channel);channel=null}if(!$('auF'))gate('auth','login');return}
@@ -530,7 +548,7 @@ swInit();
     await loadAll();
     if(!channel){channel=sb.channel('nhp');for(const tb of ['profiles','posts','likes','comments','preds'])channel.on('postgres_changes',{event:'*',schema:'public',table:tb},soon);channel.subscribe();
       const pc=sb.channel('poker');for(const tb of ['poker_tables','poker_seats','poker_hole'])pc.on('postgres_changes',{event:'*',schema:'public',table:tb},pkSoon);pc.subscribe();
-      pkLoadLobby();}
+      pkLoadLobby();NHP.emit('ready');}
   };
   sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>start(session),0)});
   const{data}=await sb.auth.getSession();start(data.session);

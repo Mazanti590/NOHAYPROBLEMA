@@ -11,4 +11,7 @@
 - Notificaciones: triggers en Supabase → `push_send` → pg_net POST a `/api/notify` (Vercel). La clave VAPID privada vive en
   `push_config.vapid_private` (Supabase) y viaja en cada pedido; `api/notify.js` solo acepta si corresponde a la pública.
 - Tablas nuevas en este proyecto de Supabase NO reciben permisos solas: siempre incluir `grant select ... to anon, authenticated`.
+- Módulos: `app.js` (núcleo, expone `window.NHP` con helpers y eventos `ready`/`render`/`pk:open`…), `chat.js` (grupo, privados, chat de mesas),
+  `juegos.js` (música WebAudio, cámaras WebRTC con señalización por Supabase Realtime broadcast, cuenta regresiva, ruleta, blackjack, truco).
+- Toda la lógica de juegos corre en Supabase (SQL en `supabase/03*.sql`): póker, blackjack, truco, ruleta. Probar con Postgres local antes de entregar.
 - Hablar con el usuario en español rioplatense, pasos simples y concretos.
